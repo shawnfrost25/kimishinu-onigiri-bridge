@@ -1,6 +1,11 @@
 data "aws_ssm_parameter" "db_password" {
-  name            = "/kimishinu/${var.env}/db-password"
+  name            = "/kimishinu/${var.env}/DB_PASSWORD"
   with_decryption = true
+}
+
+resource "aws_db_subnet_group" "kimishinu-database" {
+  name       = "kimishinu-${var.env}-db"
+  subnet_ids = var.subnet_ids
 }
 
 resource "aws_db_instance" "kimishinu-database" {
@@ -15,7 +20,8 @@ resource "aws_db_instance" "kimishinu-database" {
   password              = data.aws_ssm_parameter.db_password.value
 
   multi_az               = false
-  vpc_security_group_ids = [aws_security_group.database_sg.id]
+  db_subnet_group_name   = aws_db_subnet_group.kimishinu-database.name
+  vpc_security_group_ids = [var.db_security_group]
 
   skip_final_snapshot = true
 }
