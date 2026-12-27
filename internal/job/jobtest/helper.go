@@ -1,6 +1,7 @@
-package job
+package jobtest
 
 import (
+	discordjob "kimishinu/internal/job/discord"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -9,10 +10,10 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 )
 
-func newRiverClient(t *testing.T, pool *pgxpool.Pool) *river.Client[pgx.Tx] {
+func NewRiverClient(t *testing.T, pool *pgxpool.Pool) *river.Client[pgx.Tx] {
 	t.Helper()
 	workers := river.NewWorkers()
-	river.AddWorker(workers, &DiscordSendWorker{})
+	river.AddWorker(workers, &discordjob.DiscordSendWorker{})
 	client, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Workers: workers,
 	})
