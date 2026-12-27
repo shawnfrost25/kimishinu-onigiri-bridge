@@ -4,9 +4,13 @@ import (
 	"context"
 	"fmt"
 	db "kimishinu/internal/db/sqlc"
-	"kimishinu/internal/errlog"
-	"kimishinu/internal/failure"
-	"kimishinu/internal/lib"
+	"kimishinu/internal/domain"
+	"kimishinu/internal/error_handler/errlog"
+	"kimishinu/internal/error_handler/failure"
+	eval "kimishinu/internal/eval"
+	discordjob "kimishinu/internal/job/discord"
+	normalize "kimishinu/internal/normalize"
+	"kimishinu/internal/observability"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -43,15 +47,17 @@ type YoutubePollWorker struct {
 	Queries     *db.Queries
 	HttpClient  http.Client
 	RiverClient *river.Client[pgx.Tx]
+	Metrics     *observability.Metrics
 }
 
-func YTNew(apiKey string, pool *pgxpool.Pool, queries *db.Queries, httpClient *http.Client, riverClient *river.Client[pgx.Tx]) *YoutubePollWorker {
+func YTNew(apiKey string, pool *pgxpool.Pool, queries *db.Queries, httpClient *http.Client, riverClient *river.Client[pgx.Tx], metrics *observability.Metrics) *YoutubePollWorker {
 	return &YoutubePollWorker{
 		ApiKey:      apiKey,
 		Pool:        pool,
 		Queries:     queries,
 		HttpClient:  *httpClient,
 		RiverClient: riverClient,
+		Metrics:     metrics,
 	}
 }
 
@@ -61,7 +67,12 @@ func (w *YoutubePollWorker) Work(ctx context.Context, job *river.Job[YoutubePoll
 		if currentTier != ch.Tier {
 			continue
 		}
-		err := w.ytKimishinuPoll(ctx, ch)
+		err := normalize.WorkFunc[Channel]{
+			F: func(ctx context.Context, c Channel) (bool, error) {
+				return w.ytKimishinuPoll(ctx, c)
+			},
+			P: normalize.NewProm(w.Metrics),
+		}.Run(ctx, ch)
 		if err != nil {
 			slog.Error("Error occurred while polling YouTube", slog.String("error", err.Error()))
 			return err
@@ -70,13 +81,13 @@ func (w *YoutubePollWorker) Work(ctx context.Context, job *river.Job[YoutubePoll
 	return nil
 }
 
-func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) error {
+func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) (bool, error) {
 	tracer := otel.Tracer("youtube_poll")
 	polish := func(s string) string {
 		return strings.ToLower(strings.ReplaceAll(s, " ", "_"))
 	}
 	logger := slog.With(slog.String("op", "yt_kimishinu_poll"), slog.String("channel", polish(ch.ChannelName)))
-	ctx = errlog.SetLogger(ctx, logger)
+	ctx = observability.SetLogger(ctx, logger)
 	ytPollCtx, ytPollSpan := tracer.Start(ctx, "youtube.poll")
 	defer ytPollSpan.End()
 	logger.Debug("Fetching from Youtube API", slog.String("channel", ch.ChannelName))
@@ -90,8 +101,7 @@ func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) err
 	tx, err := w.Pool.Begin(poolCtx)
 	if err != nil {
 		err = failure.Wrap("youtube.http.pool.transaction.begin", err)
-		errlog.General(poolCtx, op("transaction_begin"), failure.InternalGeneralError, err)
-		return err
+		return errlog.General(poolCtx, op("transaction_begin"), failure.InternalGeneralError, err), err
 	}
 	defer tx.Rollback(poolCtx)
 
@@ -104,8 +114,7 @@ func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) err
 	reqI, err := http.NewRequest(http.MethodGet, finalURI, nil)
 	if err != nil {
 		err = failure.Wrap("youtube.http.fetch.request.create", err)
-		errlog.Internal(requestCtx, op("request_create"), failure.InternalGeneralError, err)
-		return err
+		return errlog.Internal(requestCtx, op("request_create"), failure.InternalGeneralError, err), err
 	}
 	reqI.Header.Set("Accept", "application/json")
 	reqI.Header.Set("X-Goog-Api-Key", w.ApiKey)
@@ -116,73 +125,66 @@ func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) err
 	requestSpan.End()
 	if err != nil {
 		err = failure.Wrap("youtube.http.fetch.request.send", err)
-		errlog.Internal(requestCtx, op("request_send"), failure.InternalGeneralError, err)
-		return err
+		return errlog.Internal(requestCtx, op("request_send"), failure.InternalGeneralError, err), err
 	}
 	defer respI.Body.Close()
 
 	if respI.StatusCode != http.StatusOK {
 		err = failure.InternalGeneral(op("request_status_code"), fmt.Sprintf("unexpected status code: %d", respI.StatusCode))
 		err = failure.Wrap("youtube.http.fetch.request.status_code", err)
-		errlog.Internal(requestCtx, op("request_status_code"), failure.InternalGeneralError, err)
-		return err
+		return errlog.Internal(requestCtx, op("request_status_code"), failure.InternalGeneralError, err), err
 	}
 
 	responseCtx, responseSpan := tracer.Start(ytPollCtx, "youtube.http.response.process")
 	defer responseSpan.End()
-	var videoResp lib.VideoResp
+	var videoResp domain.VideoResp
 	logger.Debug("Decoding response from Youtube API")
 	err = sonic.ConfigDefault.NewDecoder(respI.Body).Decode(&videoResp)
 	if err != nil {
 		err = failure.Wrap("youtube.http.fetch.response.decode", err)
-		errlog.Internal(responseCtx, op("response_decode"), failure.InternalGeneralError, err)
-		return err
+		return errlog.Internal(responseCtx, op("response_decode"), failure.InternalGeneralError, err), err
 	}
 
 	if len(videoResp.Items) == 0 {
 		err = failure.InternalGeneral(op("response"), "no items found in response")
 		err = failure.Wrap("youtube.http.fetch.response.no_items", err)
 		errlog.Resource(responseCtx, op("response_no_items"), failure.NotFoundError, err)
-		return err
+		return false, err
 	}
 
 	logger.Debug("Processing items from Youtube API response", slog.Int("item_count", len(videoResp.Items)))
-	pureIds, err := lib.Deduplicate(responseCtx, keywords, videoResp, qtx)
+	pureIds, err := eval.Deduplicate(responseCtx, keywords, videoResp, qtx)
 	if err != nil {
 		err = failure.Wrap("youtube.http.fetch.deduplicate", err)
-		errlog.Database(responseCtx, op("deduplicate"), err)
-		return err
+		return errlog.Database(responseCtx, op("deduplicate"), err), err
 	}
 	if pureIds == nil {
 		logger.Debug("No new videos to send to Discord")
-		return nil
+		return false, nil
 	}
-
-	lib.Pretty(nil, http.StatusNoContent, nil)
 
 	riverCtx, riverSpan := tracer.Start(ytPollCtx, "youtube.river.discord.enqueue")
 	defer riverSpan.End()
+
 	logger.Debug("Inserting new videos into River for Discord sending", slog.Int("new_video_count", len(pureIds)))
 	// We don't do this to tell it "Run every 'x' minutes" - this is purely made for persistence
 	for _, id := range pureIds {
-		_, err = w.RiverClient.InsertTx(riverCtx, tx, DiscordSendArgs{
+		_, err = w.RiverClient.InsertTx(riverCtx, tx, discordjob.DiscordSendArgs{
 			Source:     "youtube",
 			Identifier: id,
 		}, nil)
 		if err != nil {
 			err = failure.Wrap("youtube.river.discord.send.insert", err)
-			errlog.General(riverCtx, op("river_setup"), failure.InternalGeneralError, err)
-			return err
+			return errlog.General(riverCtx, op("river_setup"), failure.InternalGeneralError, err), err
 		}
 	}
 
 	err = tx.Commit(poolCtx)
 	if err != nil {
 		err = failure.Wrap("youtube.http.pool.transaction.commit", err)
-		errlog.General(poolCtx, op("transaction_commit"), failure.InternalGeneralError, err)
-		return err
+		return errlog.General(poolCtx, op("transaction_commit"), failure.InternalGeneralError, err), err
 	}
 
 	logger.Info("successfully sent data to discord")
-	return nil
+	return false, nil
 }

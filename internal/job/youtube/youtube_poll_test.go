@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	discordjob "kimishinu/internal/job/discord"
+	"kimishinu/internal/job/jobtest"
+	"kimishinu/internal/observability"
 	"kimishinu/internal/testenv"
 	"net/http"
 	"os"
@@ -13,11 +16,15 @@ import (
 	"github.com/riverqueue/river/rivertype"
 )
 
+func TestMain(m *testing.M) {
+	testenv.Main(m)
+}
+
 type youtubeTrip struct{}
 
 func (youtubeTrip) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Host == "www.googleapis.com" && r.URL.Path == "/youtube/v3/playlistItems" {
-		body, err := os.ReadFile("testdata/youtube/ichijinsha.json")
+		body, err := os.ReadFile("../testdata/youtube/ichijinsha.json")
 		if err != nil {
 			return nil, err
 		}
@@ -32,7 +39,9 @@ func (youtubeTrip) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func TestYoutubePollWorker(t *testing.T) {
 	pool, queries := testenv.New(t)
-	worker := YTNew("mock_api", pool, queries, &http.Client{Transport: youtubeTrip{}}, newRiverClient(t, pool))
+	reg := observability.NewMetricsRegistry()
+	metrics := observability.NewMetricsDeclaration("youtube_poll_job").NewMetrics(reg)
+	worker := YTNew("mock_api", pool, queries, &http.Client{Transport: youtubeTrip{}}, jobtest.NewRiverClient(t, pool), metrics)
 
 	job := &river.Job[YoutubePollArgs]{
 		JobRow: &rivertype.JobRow{ID: 1},
@@ -42,13 +51,14 @@ func TestYoutubePollWorker(t *testing.T) {
 		t.Fatalf("polling YouTube: %v", err)
 	}
 
-	discordWorker := &DiscordSendWorker{
+	discordWorker := &discordjob.DiscordSendWorker{
 		WebhookURL: "https://discord.com/api/webhooks",
 		HttpClient: http.Client{Transport: youtubeTrip{}},
+		Metrics:    observability.NewMetricsDeclaration("discord_send_job").NewMetrics(reg),
 	}
-	discordJob := &river.Job[DiscordSendArgs]{
+	discordJob := &river.Job[discordjob.DiscordSendArgs]{
 		JobRow: &rivertype.JobRow{ID: 2},
-		Args: DiscordSendArgs{
+		Args: discordjob.DiscordSendArgs{
 			Source:     "youtube",
 			Identifier: "video-id",
 		},
