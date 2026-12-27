@@ -6,7 +6,7 @@ resource "aws_service_discovery_http_namespace" "kimishinu-sd" {
 resource "aws_ecs_service" "kimishinu-backend-service" {
   name            = "kimishinu-${var.env}-backend-service"
   cluster         = aws_ecs_cluster.kimishinu-cluster.id
-  task_definition = aws_ecs_task_definition.kimishinu-backend-td.arn
+  task_definition = data.aws_ecs_task_definition.kimishinu-backend-td.arn
   desired_count   = 1
 
 
