@@ -1,0 +1,65 @@
+## FIND DOCUMENTATION: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/prometheusreceiver/README.md#getting-started
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+  prometheus:
+    config:
+      scrape_configs:
+        - job_name: "kimishinu"
+          static_configs:
+            - targets: ["kimishinu-metrics:2112"]
+
+## FIND DOCUMENTATION: https://docs.datadoghq.com/opentelemetry/setup/collector_exporter/?tab=host
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  cumulativetodelta: {}
+
+## FIND DOCUMENTATION: https://docs.datadoghq.com/opentelemetry/setup/collector_exporter/?tab=host
+
+extensions:
+  datadog:
+    api:
+      site: datadoghq.eu
+      key: ${env:DD_API_KEY}
+    deployment_type: gateway
+
+exporters:
+  otlp_http/datadog:
+    endpoint: https://otlp.datadoghq.eu
+    headers:
+      dd-api-key: ${env:DD_API_KEY}
+      dd-otel-metric-config: '{"resource_attributes_as_tags": true}'
+    compression: zstd
+    compression_params:
+      level: 3
+    retry_on_failure:
+      enabled: true
+      initial_interval: 3s
+      max_interval: 10s
+    sending_queue:
+      batch:
+        sizer: bytes
+        min_size: 2097152 # Start flushing batches at 2MiB (2 * 1024 * 1024)
+        max_size: 4194304 # Stop flushing batches at 4MiB (4 * 1024 * 1024)
+
+service:
+  extensions: [datadog]
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/datadog]
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_http/datadog]
+    metrics:
+      receivers: [prometheus]
+      processors: [memory_limiter, cumulativetodelta, batch]
+      exporters: [otlp_http/datadog]
