@@ -3,6 +3,7 @@ package errlog
 import (
 	"context"
 	"errors"
+	"kimishinu/internal/observability"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -11,8 +12,8 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-func Database(ctx context.Context, subject string, err error) {
-	logger := GetLogger(ctx)
+func Database(ctx context.Context, subject string, err error) bool {
+	logger := observability.GetLogger(ctx)
 	span := trace.SpanFromContext(ctx)
 	pgErr, isPgErr := errors.AsType[*pgconn.PgError](err)
 
@@ -149,4 +150,5 @@ func Database(ctx context.Context, subject string, err error) {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, code)
 	}
+	return failed
 }

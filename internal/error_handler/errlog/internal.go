@@ -2,15 +2,16 @@ package errlog
 
 import (
 	"context"
-	"kimishinu/internal/failure"
+	"kimishinu/internal/error_handler/failure"
+	"kimishinu/internal/observability"
 	"strings"
 
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
 
-func Internal(ctx context.Context, subject string, kind failure.KindType, err error) {
-	logger := GetLogger(ctx)
+func Internal(ctx context.Context, subject string, kind failure.KindType, err error) bool {
+	logger := observability.GetLogger(ctx)
 	subjectMsg := strings.ReplaceAll(subject, "_", " ")
 	span := trace.SpanFromContext(ctx)
 
@@ -46,4 +47,5 @@ func Internal(ctx context.Context, subject string, kind failure.KindType, err er
 		span.RecordError(err)
 		span.SetStatus(codes.Error, code)
 	}
+	return failed
 }

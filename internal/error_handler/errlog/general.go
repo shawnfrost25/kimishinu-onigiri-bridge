@@ -2,17 +2,18 @@ package errlog
 
 import (
 	"context"
-	"kimishinu/internal/failure"
+	"kimishinu/internal/error_handler/failure"
+	"kimishinu/internal/observability"
 	"strings"
 
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
 
-func General(ctx context.Context, subject string, kind failure.KindType, err error) {
+func General(ctx context.Context, subject string, kind failure.KindType, err error) bool {
 	span := trace.SpanFromContext(ctx)
 	subjectMsg := strings.ReplaceAll(subject, "_", " ")
-	logger := GetLogger(ctx)
+	logger := observability.GetLogger(ctx)
 	switch kind {
 	case failure.GeneralError:
 		logger.WarnContext(ctx,
@@ -28,5 +29,7 @@ func General(ctx context.Context, subject string, kind failure.KindType, err err
 			"err", err,
 			"code", subject+"_failed",
 		)
+		return true
 	}
+	return false
 }

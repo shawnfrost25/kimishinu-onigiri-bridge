@@ -2,12 +2,13 @@ package errlog
 
 import (
 	"context"
-	"kimishinu/internal/failure"
+	"kimishinu/internal/error_handler/failure"
+	"kimishinu/internal/observability"
 	"strings"
 )
 
 func Resource(ctx context.Context, subject string, kind failure.KindType, err error) {
-	logger := GetLogger(ctx)
+	logger := observability.GetLogger(ctx)
 	subjectMsg := strings.ReplaceAll(subject, "_", " ")
 
 	switch kind {

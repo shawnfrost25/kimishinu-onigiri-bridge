@@ -4,12 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"kimishinu/internal/observability"
 
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 )
 
-func Json(ctx context.Context, subject string, err error) {
+func Json(ctx context.Context, subject string, err error) bool {
 	synErr, isSyntaxError := errors.AsType[*json.SyntaxError](err)
 	unmTypeErr, isUnmTypeErr := errors.AsType[*json.UnmarshalTypeError](err)
 	invUnmErr, isInvUnmErr := errors.AsType[*json.InvalidUnmarshalError](err)
@@ -17,7 +18,7 @@ func Json(ctx context.Context, subject string, err error) {
 	unsupTypeErr, isUnsupTypeErr := errors.AsType[*json.UnsupportedTypeError](err)
 	unsupValErr, isUnsupValErr := errors.AsType[*json.UnsupportedValueError](err)
 
-	logger := GetLogger(ctx)
+	logger := observability.GetLogger(ctx)
 	span := trace.SpanFromContext(ctx)
 
 	var code string
@@ -84,4 +85,5 @@ func Json(ctx context.Context, subject string, err error) {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, code)
 	}
+	return failed
 }
