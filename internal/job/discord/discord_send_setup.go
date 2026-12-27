@@ -1,4 +1,4 @@
-package job
+package discordjob
 
 // Since river relies on a interface, we need to satisfy the contract, so we create an useful strurcture and Kind()
 // By declaring this, we will declare "Kind" too - here we store data that changes and stuff (which River must absolutely store)

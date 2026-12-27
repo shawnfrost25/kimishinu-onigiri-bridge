@@ -1,8 +1,12 @@
-package job
+package discordjob
 
 import (
 	"context"
 	"kimishinu/internal/discord"
+	"kimishinu/internal/error_handler/errlog"
+	"kimishinu/internal/error_handler/failure"
+	"kimishinu/internal/normalize"
+	"kimishinu/internal/observability"
 	"net/http"
 
 	"github.com/riverqueue/river"
@@ -14,24 +18,31 @@ type DiscordSendWorker struct {
 	river.WorkerDefaults[DiscordSendArgs]
 	WebhookURL string
 	HttpClient http.Client
+	Metrics    *observability.Metrics
 }
 
 // river.Job let us fetch the data it already stored when starting this, meaning that is "identifier" and "source" got filled with data, it will automatically get them - meaning you can use them here
 func (w *DiscordSendWorker) Work(ctx context.Context, job *river.Job[DiscordSendArgs]) error {
-	identifier := job.Args.Identifier
-	source := job.Args.Source
+	return normalize.WorkFunc[DiscordSendArgs]{
+		F: func(ctx context.Context, args DiscordSendArgs) (bool, error) {
+			return w.send(ctx, args)
+		},
+		P: normalize.NewProm(w.Metrics),
+	}.Run(ctx, job.Args)
+}
 
-	bodyBytes, err := discord.ConvertToDiscordFormat(source, identifier)
+func (w *DiscordSendWorker) send(ctx context.Context, args DiscordSendArgs) (bool, error) {
+	bodyBytes, err := discord.ConvertToDiscordFormat(args.Source, args.Identifier)
 	if err != nil {
-		return err
+		return errlog.Internal(ctx, "discord_format", failure.InternalGeneralError, err), err
 	}
 
 	d := discord.New(w.HttpClient, w.WebhookURL)
 
 	err = d.Send(bodyBytes)
 	if err != nil {
-		return err
+		return errlog.Internal(ctx, "discord_send", failure.InternalGeneralError, err), err
 	}
 
-	return nil
+	return false, nil
 }
