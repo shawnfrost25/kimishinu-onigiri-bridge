@@ -132,6 +132,7 @@ jobs:
     needs: build-push
     runs-on: ubuntu-24.04
     environment: staging
+    if: false
     permissions: *deploy-permissions
     env:
       STAGE: staging
@@ -171,7 +172,7 @@ jobs:
 
   deploy-prod:
     needs: deploy-staging
-    if: github.event_name == 'workflow_dispatch'
+    if: false
     runs-on: ubuntu-24.04
     environment: prod
     permissions: *deploy-permissions
