@@ -51,7 +51,7 @@ data "aws_iam_policy_document" "kimishinu-gha-trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:shawnfrost25/kimishinu-onigiri-bridge:environment:${var.env}"]
+      values   = ["repo:shawnfrost25@269482865/kimishinu-onigiri-bridge@1444390288:environment:${var.env}"]
     }
   }
 }
