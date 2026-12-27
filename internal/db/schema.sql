@@ -7,7 +7,9 @@ CREATE TABLE youtube (
 CREATE TABLE twitter (
     id TEXT NOT NULL,
     CONSTRAINT twitter_id_check CHECK (length(id) = 19),
-    CONSTRAINT twitter_id_pkey PRIMARY KEY (id)
+    CONSTRAINT twitter_id_pkey PRIMARY KEY (id),
+    account_id TEXT,
+    since_id TEXT
 );
 
 CREATE TABLE mangadex (
