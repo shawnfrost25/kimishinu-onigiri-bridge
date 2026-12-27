@@ -1,4 +1,4 @@
-package job
+package mangadex
 
 type MangadexPollArgs struct {
 	Tier string
