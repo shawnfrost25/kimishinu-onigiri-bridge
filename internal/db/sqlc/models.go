@@ -9,7 +9,9 @@ type Mangadex struct {
 }
 
 type Twitter struct {
-	ID string
+	ID        string
+	AccountID *string
+	SinceID   *string
 }
 
 type Youtube struct {

@@ -9,10 +9,51 @@ import (
 	"context"
 )
 
+const deduplicateTwitterIds = `-- name: DeduplicateTwitterIds :many
+INSERT INTO twitter(id)
+SELECT unnest($1::text[])
+ON CONFLICT (id) DO NOTHING RETURNING id
+`
+
+func (q *Queries) DeduplicateTwitterIds(ctx context.Context, ids []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, deduplicateTwitterIds, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getTwitterSinceIds = `-- name: GetTwitterSinceIds :one
+SELECT since_id FROM twitter
+WHERE account_id = $1
+ORDER BY since_id DESC NULLS LAST
+LIMIT 1
+`
+
+func (q *Queries) GetTwitterSinceIds(ctx context.Context, id *string) (*string, error) {
+	row := q.db.QueryRow(ctx, getTwitterSinceIds, id)
+	var since_id *string
+	err := row.Scan(&since_id)
+	return since_id, err
+}
+
 const insertMangaDexIds = `-- name: InsertMangaDexIds :many
 INSERT INTO mangadex(id)
 SELECT unnest($1::text[])
-ON CONFLICT (id) DO NOTHING RETURNING id
+ON CONFLICT (id) DO NOTHING
+RETURNING id
 `
 
 func (q *Queries) InsertMangaDexIds(ctx context.Context, ids []string) ([]string, error) {
@@ -35,30 +76,32 @@ func (q *Queries) InsertMangaDexIds(ctx context.Context, ids []string) ([]string
 	return items, nil
 }
 
-const insertTwitterIds = `-- name: InsertTwitterIds :many
-INSERT INTO twitter(id)
-SELECT unnest($1::text[])
-ON CONFLICT (id) DO NOTHING RETURNING id
+const insertTwitterIds = `-- name: InsertTwitterIds :exec
+INSERT INTO twitter (
+    id,
+    account_id,
+    since_id
+)
+SELECT
+    u.id,
+    $1,
+    $2
+FROM unnest($3::text[]) AS u(id)
+ON CONFLICT (id) DO UPDATE
+SET since_id   = GREATEST(twitter.since_id, EXCLUDED.since_id),
+    account_id = EXCLUDED.account_id
 `
 
-func (q *Queries) InsertTwitterIds(ctx context.Context, ids []string) ([]string, error) {
-	rows, err := q.db.Query(ctx, insertTwitterIds, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		items = append(items, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+type InsertTwitterIdsParams struct {
+	AccountID *string
+	SinceID   *string
+	Ids       []string
+}
+
+// FIND DOCUMENTATION: https://questdb.com/docs/query/sql/unnest/
+func (q *Queries) InsertTwitterIds(ctx context.Context, arg InsertTwitterIdsParams) error {
+	_, err := q.db.Exec(ctx, insertTwitterIds, arg.AccountID, arg.SinceID, arg.Ids)
+	return err
 }
 
 const insertYoutubeIds = `-- name: InsertYoutubeIds :many
