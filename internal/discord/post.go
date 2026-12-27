@@ -2,7 +2,7 @@ package discord
 
 import (
 	"bytes"
-	"kimishinu/internal/failure"
+	"kimishinu/internal/error_handler/failure"
 	"net/http"
 )
 
