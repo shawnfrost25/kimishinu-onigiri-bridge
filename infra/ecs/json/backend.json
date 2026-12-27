@@ -1,0 +1,29 @@
+{
+  "family": "SET_IN_CI",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "SET_IN_CI",
+  "memory": "SET_IN_CI",
+  "executionRoleArn": "SET_IN_CI",
+  "taskRoleArn": "SET_IN_CI",
+  "containerDefinitions": [
+    {
+      "name": "SET_IN_CI",
+      "image": "SET_IN_CI",
+      "essential": true,
+      "readonlyRootFilesystem": true,
+      "command": ["./kimishinu"],
+      "environment": [
+        { "name": "OTEL_EXPORTER_OTLP_ENDPOINT", "value": "http://kimishinu-otel:4318" }
+      ],
+      "portMappings": [
+        {
+          "name": "backend-prom",
+          "containerPort": 2112,
+          "appProtocol": "http",
+          "protocol": "tcp"
+        }
+      ]
+    }
+  ]
+}
