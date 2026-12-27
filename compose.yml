@@ -1,20 +1,17 @@
 services:
   db:
-    image: "postgres:18-alpine"
-    container_name: "kimishinu-database"
+    image: postgres:19.0-alpine@sha256:c11abae8b93955fd349fc6aa13cb13b950b8dd7a9317ed11d48f87446a2e641b
+    container_name: kimishinu-database
     restart: unless-stopped
     volumes:
-      - k_db:/var/lib/postgresql/18/main
+      - k_db:/var/lib/postgresql
     environment:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
-      POSTGRES_DB: "kimishinu"
-      POSTGRES_USER: "postgres"
-      PGDATA: "/var/lib/postgresql/18/main"
-    env_file:
-      - path: ".env"
-        required: false
+      POSTGRES_DB: kimishinu
+      POSTGRES_USER: postgres
+      PGDATA: /var/lib/postgresql/19/main
     ports:
-      - 5432:5432
+      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d $$POSTGRES_DB"]
       retries: 3
@@ -22,89 +19,45 @@ services:
       timeout: 10s
     networks:
       - backend
-  loki:
-    container_name: "kimishinu-loki"
-    restart: unless-stopped
-    image: "grafana/loki:3.7.9"
-    networks:
-      - telemetry
-      - ui
-  tempo:
-    container_name: kimishinu-tempo
-    restart: unless-stopped
-    image: grafana/tempo:3.1.0 
-    command: ["-config.file=/etc/tempo.yaml"]
-    volumes:
-      - ./internal/observability/tempo.yaml:/etc/tempo.yaml:ro
-      - k_tempo:/var/tempo
-    networks:
-      - telemetry
-      - ui
-  
-  otelcol:
-    container_name: "kimishinu-otelcol"
-    restart: unless-stopped
-    image: otel/opentelemetry-collector:0.165.0
-    command: ["--config=/etc/otelcol/config.yaml"]
-    ports:
-      - 4318:4318
-    volumes:
-      - "./internal/observability/otelcol.yaml:/etc/otelcol/config.yaml:ro"
-    networks:
-      - backend
-      - telemetry
-    depends_on:
-      - loki
-      - tempo
-  grafana:
-    container_name: "kimishinu-grafana"
-    restart: unless-stopped
-    image: "grafana/grafana:13.2.5-distroless-slim"
-    environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
-    ports:
-      - 3000:3000
-    volumes:
-      - ./internal/observability/grafana.yaml:/etc/grafana/provisioning/datasources/datasources.yaml:ro
-      - k_grafana:/var/lib/grafana
-    networks:
-      - ui
 
   backend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: "kimishinu-backend"
+    container_name: kimishinu-backend
     restart: unless-stopped
     env_file:
-      - path: ".env"
+      - path: .env
         required: false
-    ports:
-      - 8080:8080
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otelcol:4318
+    expose:
+      - "2112"
     depends_on:
       db:
         condition: service_healthy
     networks:
       - backend
+      - telemetry
+
+  otelcol:
+    image: otel/opentelemetry-collector:0.167.0@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83
+    container_name: kimishinu-otelcol
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-config.yml"]
+    ports:
+      - "4318:4318"
+    volumes:
+      - ./internal/config/otelcol.yaml:/etc/otelcol-config.yml:ro
+    networks:
+      - backend
+      - telemetry
+
 volumes:
   k_db:
-  k_otelcol:
-  k_grafana:
-  k_tempo:
 
 networks:
   backend:
     name: backend
   telemetry:
     name: telemetry
-  ui:
-    name: ui
-
-## My networking setup little diagram is:
-## backend <-> telemetry <-> ui
-## In which:
-## ## backend --> database + alloy (They both interact with the backend)
-## ## telemetry --> otelcol + loki + tempo (They all interact with each other)
-## ## ui --> loki + grafana + tempo (They all interact with each other)
