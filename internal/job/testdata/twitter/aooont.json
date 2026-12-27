@@ -1,0 +1,188 @@
+{
+    "data": [
+        {
+            "created_at": "2026-12-26T11:05:55.000Z",
+            "edit_history_post_ids": [
+                "2136780544738516995"
+            ],
+            "entities": {
+                "hashtags": [
+                    {
+                        "end": 28,
+                        "start": 23,
+                        "tag": "C109"
+                    }
+                ],
+                "mentions": [
+                    {
+                        "end": 19,
+                        "id": "851261224582918144",
+                        "start": 3,
+                        "username": "YuFu_toyomimasu"
+                    }
+                ],
+                "urls": [
+                    {
+                        "description": "PARTY!!はあぶらや。 油布の作品です。通販、予約は業界最速のメロンブックスにお任せ！",
+                        "display_url": "melonbooks.co.jp/detail/detail.…",
+                        "end": 125,
+                        "expanded_url": "https://www.melonbooks.co.jp/detail/detail.php?product_id=4037472",
+                        "images": [
+                            {
+                                "height": 425,
+                                "url": "https://pbs.twimg.com/news_img/2136404637720989696/dmm9sHQR?format=jpg&name=orig",
+                                "width": 300
+                            },
+                            {
+                                "height": 150,
+                                "url": "https://pbs.twimg.com/news_img/2136404637720989696/dmm9sHQR?format=jpg&name=150x150",
+                                "width": 150
+                            }
+                        ],
+                        "start": 102,
+                        "status": 200,
+                        "title": "PARTY!!（あぶらや。）の通販・購入はメロンブックス",
+                        "unwound_url": "https://www.melonbooks.co.jp/detail/detail.php?product_id=4037472",
+                        "url": "https://t.co/XtZvkqBlBR"
+                    }
+                ]
+            },
+            "id": "2136780544738516995",
+            "text": "RT @YuFu_toyomimasu: ［ #C109 ］新刊『PARTY!!』\nXに掲載した過去絵＋描き下ろし落書きをまとめたよろず本です\nA5 24P フルカラー 1000円\n\n通販予約はこちら↓\nhttps://t.co/XtZvkqBlBR\n何卒よろしくお願いします！…"
+        },
+        {
+            "created_at": "2026-12-25T09:59:58.000Z",
+            "edit_history_post_ids": [
+                "2136401556157399051"
+            ],
+            "entities": {
+                "hashtags": [
+                    {
+                        "end": 92,
+                        "start": 84,
+                        "tag": "きみ死ぬアニメ"
+                    }
+                ],
+                "mentions": [
+                    {
+                        "end": 17,
+                        "id": "18622184",
+                        "start": 3,
+                        "username": "comic_natalie"
+                    }
+                ],
+                "urls": [
+                    {
+                        "description": "あおのなち原作によるTVアニメ「きみが死ぬまで恋をしたい」のBlu-ray最終第3巻が、本日12月25日に発売された。",
+                        "display_url": "natalie.mu/comic/news/704…",
+                        "end": 82,
+                        "expanded_url": "https://natalie.mu/comic/news/704860",
+                        "images": [
+                            {
+                                "height": 630,
+                                "url": "https://pbs.twimg.com/news_img/2136370912446619648/8EsZb2WX?format=jpg&name=orig",
+                                "width": 1200
+                            },
+                            {
+                                "height": 150,
+                                "url": "https://pbs.twimg.com/news_img/2136370912446619648/8EsZb2WX?format=jpg&name=150x150",
+                                "width": 150
+                            }
+                        ],
+                        "start": 59,
+                        "status": 200,
+                        "title": "「きみが死ぬまで恋をしたい」BD3巻本日発売、デジパックはあおのなち描き下ろし - コミックナタリー",
+                        "unwound_url": "https://natalie.mu/comic/news/704860",
+                        "url": "https://t.co/DU6Z2khMnW"
+                    }
+                ]
+            },
+            "id": "2136401556157399051",
+            "text": "RT @comic_natalie: 「きみが死ぬまで恋をしたい」BD3巻本日発売、デジパックはあおのなち描き下ろし\nhttps://t.co/DU6Z2khMnW\n\n#きみ死ぬアニメ"
+        },
+        {
+            "created_at": "2026-12-25T09:59:55.000Z",
+            "edit_history_post_ids": [
+                "2136401546766332332"
+            ],
+            "entities": {
+                "hashtags": [
+                    {
+                        "end": 139,
+                        "start": 131,
+                        "tag": "きみ死ぬアニメ"
+                    }
+                ],
+                "mentions": [
+                    {
+                        "end": 18,
+                        "id": "196049630",
+                        "start": 3,
+                        "username": "gamers_no_gema"
+                    }
+                ]
+            },
+            "id": "2136401546766332332",
+            "text": "RT @gamers_no_gema: 🎉【開催情報】📅 2027年1月16日(土)～1月31日(日)\nTVアニメ「きみが死ぬまで恋をしたい」ポップアップストア\n【開催店舗】AKIHABARAゲーマーズ本店\n新作商品の販売や、抽選会などをご用意しているゲマ!🎁\n#きみ死ぬアニメ…"
+        },
+        {
+            "created_at": "2026-12-25T06:31:42.000Z",
+            "edit_history_post_ids": [
+                "2136349144700867013"
+            ],
+            "entities": {
+                "hashtags": [
+                    {
+                        "end": 107,
+                        "start": 99,
+                        "tag": "きみ死ぬアニメ"
+                    }
+                ],
+                "urls": [
+                    {
+                        "display_url": "pic.x.com/5XFe4blxRy",
+                        "end": 131,
+                        "expanded_url": "https://x.com/aooont/status/2136349144700867013/photo/1",
+                        "media_key": "3_2136349126078140416",
+                        "start": 108,
+                        "url": "https://t.co/5XFe4blxRy"
+                    },
+                    {
+                        "display_url": "pic.x.com/5XFe4blxRy",
+                        "end": 131,
+                        "expanded_url": "https://x.com/aooont/status/2136349144700867013/photo/2",
+                        "media_key": "3_2136349126069813248",
+                        "start": 108,
+                        "url": "https://t.co/5XFe4blxRy"
+                    }
+                ]
+            },
+            "id": "2136349144700867013",
+            "text": "TVアニメ「きみが死ぬまで恋をしたい」\n公式設定資料集＆Blu-ray最終巻発売日☃️❄️\n\nどちらもデザイン素敵でずっと眺めてしまう🥲🙏\nぜひ手に取って、じっくり楽しんでいただけたら嬉しいです\n\n#きみ死ぬアニメ https://t.co/5XFe4blxRy"
+        },
+        {
+            "created_at": "2026-12-25T04:38:03.000Z",
+            "edit_history_post_ids": [
+                "2136320544912093420"
+            ],
+            "entities": {
+                "mentions": [
+                    {
+                        "end": 19,
+                        "id": "1896162868065898496",
+                        "start": 3,
+                        "username": "anime_kimishinu"
+                    }
+                ]
+            },
+            "id": "2136320544912093420",
+            "text": "RT @anime_kimishinu: ／⋰\n　  　　きみが死ぬまで恋をしたい\n　🐏🐈‍⬛Blu-ray最終第3巻本日発売🐰🐶\n＼⋱\n\nあおのなち先生描き下ろしデジパックに、\nキャラクターデザイン・油布京子さん\n描き下ろしカードや特製ブックレットが付属！\n\nまた、映像特典と…"
+        }
+    ],
+    "meta": {
+        "newest_id": "2136780544738516995",
+        "next_token": "7140dibdnow9c7btwp0h1lgk4eyq2xoq4gl3ai9zyeib4",
+        "oldest_id": "2136320544912093420",
+        "result_count": 5
+    }
+}
