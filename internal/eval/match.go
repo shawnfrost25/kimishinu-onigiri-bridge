@@ -1,11 +1,12 @@
-package lib
+package eval
 
 import (
+	"kimishinu/internal/normalize"
 	"strings"
 )
 
 func Match(text string, keyword []string) bool {
-	txt := Normalize(text)
+	txt := normalize.Normalize(text)
 	for _, k := range keyword {
 		if k != "" && strings.Contains(txt, k) {
 			return true
