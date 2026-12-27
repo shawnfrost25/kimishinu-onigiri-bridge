@@ -1,39 +1,80 @@
 # kimishinu-onigiri-bridge
+
 > *A tiny bridge for keeping up with everything KimiShinu.*
 
-**kimishinu-onigiri-bridge** is a fan-made project that monitors multiple sources for new updates related to *Kimi ga Shinu made Koi o Shitai* (KimiShinu), collects relevant information, and delivers it to a private channel.
-The idea is simple: rather than having the author wander from site to site and manually sift through updates, the bridge brings everything important together in one place.
+**kimishinu-onigiri-bridge** is a fan-made Discord bot for *Kimi ga Shinu made Koi o Shitai* (*I Want to Love You Till Your Dying Day*). It watches X, YouTube and MangaDex for new posts, videos and chapters, then sends links to a Discord channel through a webhook.
 
-## What It Does
-- Fetches the latest KimiShinu-related updates from multiple sources.
-- Focuses exclusively on information relevant to KimiShinu.
-- Normalizes and deduplicates incoming updates.
-- Delivers useful notifications to a private channel.
-- Saves the author from repeatedly checking and skimming through multiple platforms.
-Potential sources include Twitter/X, MangaDex, YouTube, and relevant storefronts. The exact list may expand as development progresses.
+I built it because I love KimiShinu. Checking the same three sites all day was getting a little ridiculous.
 
-## Development Status
-This project is currently under development. Its architecture, features, and overall behavior may change as the bridge is built, tested, and refined.
-It is not intended to be presented as a finished or production-ready service at this stage.
+## How to run it
 
-## Why It Exists
+Install Docker Compose, GNU Make and the Atlas CLI. You'll also need access to AWS Systems Manager (SSM) Parameter Store, a Discord webhook, a YouTube Data API key and an X API bearer token.
 
-This is a small passion project, made purely for fun and out of love for KimiShinu.
+```bash
+git clone https://github.com/shawnfrost25/kimishinu-onigiri-bridge.git
+cd kimishinu-onigiri-bridge
+```
 
-Its purpose is simply to make following new information a little easier and more enjoyable - not to turn that enthusiasm into a business.
+### 1. Configure Compose
 
-## Non-Commercial Notice
+Create a `.env` file in the repository root. Use the AWS region where you store your parameters and credentials that can read and decrypt them.
 
-This project is strictly **non-commercial**.
+```dotenv
+ENVIRONMENT=staging
+POSTGRES_PASSWORD=replace_with_a_local_password
+PSQL_PASSWORD=${POSTGRES_PASSWORD}
+PSQL_DATABASE=kimishinu
+AWS_REGION=eu-north-1
+AWS_ACCESS_KEY_ID=replace_me
+AWS_SECRET_ACCESS_KEY=replace_me
+AWS_SESSION_TOKEN=replace_me
+```
 
-- No one is required to pay for it.
-- No payment is requested or expected.
-- It does not offer paid access, subscriptions, or commercial services.
-- It is not intended to generate revenue.
+The Makefile reads `PSQL_PASSWORD` and `PSQL_DATABASE` from the same file. If your password contains URL-reserved characters, set `PSQL_PASSWORD` to its URL-encoded form. Include `AWS_SESSION_TOKEN` only for temporary credentials. Keep `.env` out of version control.
 
-Any mention of access, support, or usage should not be interpreted as a request for money.
+### 2. Add the SSM parameters
 
-**kimishinu-onigiri-bridge is simply a fan-made tool, created with appreciation for KimiShinu.**
+Create these four `SecureString` parameters under `/kimishinu/kimishinu/staging/`. The repeated `kimishinu` is intentional. For `ENVIRONMENT=prod`, use `/kimishinu/kimishinu/prod/`.
 
-## AI usage
-AI was heavily used to assist in writing and editing this README. Original idea was generated and written by the author, but AI was used to help with phrasing, grammar, and clarity (yeah, since my English is not perfect). The author reviewed and edited the AI-generated content to ensure accuracy and alignment with the intended message.
+| Parameter | Value |
+| --- | --- |
+| `DATABASE_URL` | `postgres://postgres:<password>@db:5432/kimishinu?sslmode=disable` |
+| `WEBHOOK_URL` | Webhook URL for the Discord channel |
+| `YOUTUBE_API` | YouTube Data API key |
+| `TWITTER_API` | X API bearer token without the `Bearer ` prefix |
+
+Replace `<password>` with the URL-encoded value of `POSTGRES_PASSWORD`. Keep `db` as the hostname so the backend can reach PostgreSQL inside Compose.
+
+### 3. Start the bridge
+
+Start PostgreSQL and apply the Atlas migrations before starting the backend. Repeat this step after pulling new migrations.
+
+```bash
+docker compose up -d --wait db
+make atlas-apply
+```
+
+For the first run and subsequent starts, run the backend and PostgreSQL together.
+
+```bash
+docker compose up -d --build backend
+docker compose logs -f backend
+```
+
+The bridge checks all sources on startup. A fresh database has no notification history, so the first poll may send several recent updates.
+
+## What it checks
+
+| Source | Polling interval |
+| --- | --- |
+| [X](internal/job/twitter/twitter_poll.go) | Every 10, 30 or 60 minutes, depending on the account |
+| [YouTube](internal/job/youtube/youtube_poll.go) | Every 10 or 60 minutes, depending on the channel |
+| [MangaDex](internal/job/mangadex/mangadex_poll.go) | Every 30 minutes |
+
+The bridge filters posts and videos by keyword where needed. PostgreSQL tracks previously seen IDs, and River queues new matches for delivery to Discord.
+
+## About the project
+
+This is a non-commercial fan project. There are no subscriptions, paid features or requests for donations.
+
+AI helped with the wording and structure of this README.
