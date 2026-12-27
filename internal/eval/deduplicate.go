@@ -45,7 +45,7 @@ func Deduplicate(ctx context.Context, keywords []string, body any, queries *db.Q
 			if _, s := seen[tw.Id]; s {
 				continue
 			}
-			if Match(tw.Text, keywords) {
+			if matchTweet(tw, keywords) {
 				seen[tw.Id] = struct{}{}
 				ids = append(ids, tw.Id)
 			}
