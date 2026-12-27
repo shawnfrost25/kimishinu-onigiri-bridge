@@ -1,3 +1,10 @@
+module "ecr" {
+  source = "./ecr"
+
+  env    = var.env
+  region = var.region
+}
+
 module "network" {
   source = "./network"
 
@@ -10,7 +17,7 @@ module "non_ecs" {
 
   env               = var.env
   subnet_ids        = module.network.subnet_ids
-  db_security_group = module.network.db_security_group_id
+  db_security_group = module.network.database_security_group_id
 }
 
 module "ecs" {

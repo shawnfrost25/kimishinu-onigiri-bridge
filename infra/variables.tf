@@ -8,11 +8,6 @@ variable "author" {
   description = "The author of the AWS credentials"
 }
 
-variable "backend_instance_type" {
-  type        = string
-  description = "The backend instance type"
-}
-
 variable "env" {
   type        = string
   description = "Choose between 'prod' or 'staging'"
