@@ -184,3 +184,4 @@ jobs:
       - name: "Push to staging"
         run: |
           docker push "${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ env.TAG_VERSION }}"
+          docker push "${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:latest"
