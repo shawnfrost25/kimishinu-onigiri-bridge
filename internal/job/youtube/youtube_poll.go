@@ -2,6 +2,7 @@ package job
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	db "kimishinu/internal/db/sqlc"
 	"kimishinu/internal/domain"
@@ -103,7 +104,11 @@ func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) (bo
 		err = failure.Wrap("youtube.http.pool.transaction.begin", err)
 		return errlog.General(poolCtx, op("transaction_begin"), failure.InternalGeneralError, err), err
 	}
-	defer tx.Rollback(poolCtx)
+	defer func() {
+		if err := tx.Rollback(poolCtx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			logger.WarnContext(poolCtx, "Transaction rollback failed", "err", err)
+		}
+	}()
 
 	qtx := w.Queries.WithTx(tx)
 
@@ -127,7 +132,11 @@ func (w *YoutubePollWorker) ytKimishinuPoll(ctx context.Context, ch Channel) (bo
 		err = failure.Wrap("youtube.http.fetch.request.send", err)
 		return errlog.Internal(requestCtx, op("request_send"), failure.InternalGeneralError, err), err
 	}
-	defer respI.Body.Close()
+	defer func() {
+		if err := respI.Body.Close(); err != nil {
+			logger.WarnContext(requestCtx, "Closing response body failed", "err", err)
+		}
+	}()
 
 	if respI.StatusCode != http.StatusOK {
 		err = failure.InternalGeneral(op("request_status_code"), fmt.Sprintf("unexpected status code: %d", respI.StatusCode))

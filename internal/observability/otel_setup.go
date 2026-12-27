@@ -16,6 +16,9 @@ func TracerSetup(ctx context.Context) (*sdktrace.TracerProvider, error) {
 		semconv.ServiceName("kimishinu-poll"),
 		semconv.ServiceVersion("1.0.0"),
 	))
+	if err != nil {
+		return nil, err
+	}
 	exporter, err := otlptracehttp.New(ctx, otlptracehttp.WithInsecure())
 	if err != nil {
 		return nil, err

@@ -9,8 +9,6 @@ import (
 const mimi string = "https://cdn.jsdelivr.net/gh/shawnfrost25/kimishinu-onigiri-bridge@main/assets/Mimi.jpeg"
 const sheena string = "https://cdn.jsdelivr.net/gh/shawnfrost25/kimishinu-onigiri-bridge@main/assets/Sheena.jpeg"
 const ari string = "https://cdn.jsdelivr.net/gh/shawnfrost25/kimishinu-onigiri-bridge@main/assets/Ari.jpeg"
-const seiran string = "https://cdn.jsdelivr.net/gh/shawnfrost25/kimishinu-onigiri-bridge@main/assets/Seiran.jpeg"
-const sheenaRoommate string = "https://cdn.jsdelivr.net/gh/shawnfrost25/kimishinu-onigiri-bridge@main/assets/Sheena_Roommate.jpeg"
 
 const yturl string = "https://www.youtube.com/watch?v="
 const twturl string = "https://fxtwitter.com/%s/status/%s"

@@ -2,6 +2,7 @@ package mangadex
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	db "kimishinu/internal/db/sqlc"
 	discordjob "kimishinu/internal/job/discord"
@@ -87,7 +88,11 @@ func (m *MangadexPollWorker) MDKimishinu(ctx context.Context, manga Manga) (bool
 		err = failure.Wrap("mangadex.http.pool.transaction.begin", err)
 		return errlog.General(poolCtx, op("transaction_begin"), failure.InternalGeneralError, err), err
 	}
-	defer tx.Rollback(poolCtx)
+	defer func() {
+		if err := tx.Rollback(poolCtx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			logger.WarnContext(poolCtx, "Transaction rollback failed", "err", err)
+		}
+	}()
 
 	qtx := m.Queries.WithTx(tx)
 
@@ -106,7 +111,11 @@ func (m *MangadexPollWorker) MDKimishinu(ctx context.Context, manga Manga) (bool
 		err = failure.Wrap("mangadex.http.fetch.request.send", err)
 		return errlog.General(requestCtx, op("request_send"), failure.InternalGeneralError, err), err
 	}
-	defer respM.Body.Close()
+	defer func() {
+		if err := respM.Body.Close(); err != nil {
+			logger.WarnContext(requestCtx, "Closing response body failed", "err", err)
+		}
+	}()
 
 	if respM.StatusCode != http.StatusOK {
 		err := failure.InternalGeneral(op("response"), fmt.Sprintf("unexpected status code: %d", respM.StatusCode))

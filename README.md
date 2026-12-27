@@ -75,6 +75,4 @@ The bridge filters posts and videos by keyword where needed. PostgreSQL tracks p
 
 ## About the project
 
-This is a non-commercial fan project. There are no subscriptions, paid features or requests for donations.
-
-AI helped with the wording and structure of this README.
+This is a non-commercial fan project. There are no subscriptions, paid features or requests for donations. AI helped with the wording and structure of this README.

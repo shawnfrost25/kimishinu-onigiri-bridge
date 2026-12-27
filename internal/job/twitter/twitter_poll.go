@@ -113,7 +113,11 @@ func (t *TwitterPollWorker) tWTKimishinu(ctx context.Context, user User) (bool, 
 		err = failure.Wrap("twitter.http.pool.transaction.begin", err)
 		return errlog.General(poolCtx, op("transaction_begin"), failure.InternalGeneralError, err), err
 	}
-	defer tx.Rollback(poolCtx)
+	defer func() {
+		if err := tx.Rollback(poolCtx); err != nil && !errors.Is(err, pgx.ErrTxClosed) {
+			logger.WarnContext(poolCtx, "Transaction rollback failed", "err", err)
+		}
+	}()
 
 	qtx := t.Queries.WithTx(tx)
 
@@ -131,7 +135,11 @@ func (t *TwitterPollWorker) tWTKimishinu(ctx context.Context, user User) (bool, 
 		err = failure.Wrap("twitter.http.fetch.request.send", err)
 		return errlog.Internal(requestCtx, op("request_send"), failure.InternalGeneralError, err), err
 	}
-	defer respT.Body.Close()
+	defer func() {
+		if err := respT.Body.Close(); err != nil {
+			logger.WarnContext(requestCtx, "Closing response body failed", "err", err)
+		}
+	}()
 
 	if respT.StatusCode != http.StatusOK {
 		err = failure.InternalGeneral(op("request_status_code"), "unexpected status code: "+respT.Status)

@@ -3,6 +3,7 @@ package discord
 import (
 	"bytes"
 	"kimishinu/internal/error_handler/failure"
+	"log/slog"
 	"net/http"
 )
 
@@ -19,7 +20,11 @@ func (d *Discord) Send(body []byte) error {
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() {
+		if err := resp.Body.Close(); err != nil {
+			slog.Warn("Closing Discord response body failed", "err", err)
+		}
+	}()
 
 	if 200 >= resp.StatusCode || resp.StatusCode >= 300 {
 		err = failure.InternalGeneral("discord_response", "unexpected status code: "+resp.Status)
